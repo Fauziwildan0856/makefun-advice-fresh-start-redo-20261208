@@ -1,51 +1,32 @@
-"""One Line, Anyone: Advice for a Fresh Start.
+"""One-line advice entry for make.fun: "One Line, Anyone: Advice for a Fresh Start".
 
-Writes a single line of advice for someone starting over to
-``$MAKEFUN_OUTPUT_DIR/entry.txt`` (falling back to ``/output/entry.txt``).
-
-The line is one concrete thing a person can do tonight so that tomorrow
-morning the fresh start is already waiting for them: set one alarm, put
-the shoes by the door, and step into them. Warm, specific, and free of
-the worn journey/chapter/silver-lining phrases the judge brief warns
-against.
+Writes a single sentence of advice for someone starting over to
+$MAKEFUN_OUTPUT_DIR/entry.txt (falling back to /output/entry.txt),
+then validates the sealed gate: UTF-8 text of 1 to 120 characters.
+Standard library only.
 """
 
 import os
-import sys
 
-ENTRY = (
-    "Set one alarm and put your shoes by the door \u2014 tomorrow, "
-    "a fresh start is just stepping into them and walking out."
-)
-
-MIN_LENGTH = 1
-MAX_LENGTH = 120
+ENTRY = "Set one alarm and put your shoes by the door \u2014 tomorrow, a fresh start is just stepping into them and walking out."
 
 
-def main() -> int:
-    """Write ENTRY to entry.txt and validate it against the gate."""
-    if not MIN_LENGTH <= len(ENTRY) <= MAX_LENGTH:
-        print(
-            f"entry is {len(ENTRY)} characters; gate requires "
-            f"{MIN_LENGTH}-{MAX_LENGTH}",
-            file=sys.stderr,
-        )
-        return 1
+def main() -> None:
+    if not 1 <= len(ENTRY) <= 120:
+        raise SystemExit(f"entry is {len(ENTRY)} characters, outside the 1-120 gate")
     if not ENTRY.strip():
-        print("entry is blank", file=sys.stderr)
-        return 1
-    if "\n" in ENTRY or "\r" in ENTRY:
-        print("entry must be a single line", file=sys.stderr)
-        return 1
-
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(output_dir, exist_ok=True)
-    path = os.path.join(output_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as handle:
+        raise SystemExit("entry is blank")
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(ENTRY)
-    print(f"wrote {len(ENTRY)} characters to {path}")
-    return 0
+    # Read back what was written: a silent write failure must fail loudly
+    # here, not surface later as a gate rejection on the grader's side.
+    with open(path, "r", encoding="utf-8", newline="") as handle:
+        if handle.read() != ENTRY:
+            raise SystemExit("read-back mismatch: entry.txt does not hold the entry")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
